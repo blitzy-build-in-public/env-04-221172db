@@ -1,9 +1,7 @@
 import { createServer } from './app.js';
 
-// The default port is a named constant because it is defined once here and
-// nowhere else in the source: the README names DEFAULT_PORT as the one place to
-// change the default, and the outputs its steps quote are that default rather
-// than a second definition of it.
+// The default port is a named constant so the number is defined once; PORT
+// overrides it below.
 const DEFAULT_PORT = 3000;
 
 // PORT reaches the process as a string, so it is converted here. The value is
