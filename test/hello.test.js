@@ -9,6 +9,9 @@ import { createServer } from '../src/app.js';
  * return its base URL. Port 0 rather than 3000 keeps the suite runnable beside a
  * server the reader already started, and beside anything else on the machine,
  * without a port being guessed or colliding.
+ *
+ * Register the server's teardown on the test context `t`, which the caller
+ * must pass.
  */
 async function startServer(t) {
   const server = createServer();
