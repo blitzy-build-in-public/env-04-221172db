@@ -5,8 +5,10 @@ One endpoint, one Node.js process, no dependencies: an HTTP server that answers 
 ## What you are building
 
 A Node.js service that listens on a port and answers HTTP requests. It exposes exactly one route,
-`GET /hello`, returning the text `Hello world`; every other request gets a `404`. That single request
-is the whole product, so its contract is the whole specification:
+`GET /hello`, returning the text `Hello world`; every other well-formed request gets a `404`. A request
+line Node's HTTP parser rejects — an unknown method such as `FOO /hello HTTP/1.1` — is answered by Node
+itself with `400 Bad Request` and no body, before the handler runs. That single request is the whole
+product, so its contract is the whole specification:
 
 | Method | Path | Status | `Content-Type` | `Content-Length` | Body |
 |--------|------|--------|----------------|------------------|------|
@@ -18,6 +20,10 @@ The last row covers either condition on its own: a `GET` on any other path and a
 path both get that `404`. The body is exactly 11 bytes — `H e l l o space w o r l d` — with no trailing
 newline and no quotes.
 
+The handler does not special-case `HEAD`, so a `HEAD` request gets the same `404 Not Found` status and the
+same `text/plain; charset=utf-8` headers, `Content-Length: 9` included, but no body on the wire: HTTP
+forbids content in a `HEAD` response, and Node sends the headers it was given and suppresses the body.
+
 ## Before you start
 
 | You need | Why |
@@ -25,6 +31,13 @@ newline and no quotes.
 | Node.js 22.0.0 or newer | Runs the server and the tests. `node --version` prints what you have; any `v22.x` or later satisfies the floor, including the 24 and 26 lines. |
 | npm | Ships with Node.js and runs the two scripts below. `npm --version` prints it. |
 | An HTTP client | `curl` (standard on macOS and Linux, `curl.exe` on Windows 10+) or Node.js's `fetch`. |
+
+The commands assume a POSIX shell: the default terminal on macOS and Linux, Windows Subsystem for Linux,
+or Git Bash on Windows. Two of them need their own syntax elsewhere — step 8's `PORT=8080 npm start`
+becomes `$env:PORT=8080; npm start` in PowerShell and `set PORT=8080 && npm start` in cmd.exe, and step
+4's `| wc -c` becomes `curl.exe -s -w "%{size_download}" -o NUL http://localhost:3000/hello` in either,
+`NUL` being the Windows null device and the double quotes the ones both shells strip, unlike single
+quotes, which cmd.exe would pass through to curl and print. It shows the same count step 4 does, `11`.
 
 There is nothing to install: the project declares no dependencies, so `npm install` is not a step. Run it
 from habit and it reports `up to date` in under a second without fetching anything, writing a
@@ -99,7 +112,9 @@ curl -s http://localhost:3000/hello | wc -c
 11
 ```
 
-`12` would mean a trailing newline crept in, and `13` would mean quotes around the greeting.
+The count is `11`; on macOS, which ships BSD `wc`, it arrives right-aligned in eight columns as
+`      11`, so read the count rather than the spacing. `12` would mean a trailing newline crept in, and
+`13` would mean quotes around the greeting.
 
 Step 5 — call a path that is not registered:
 
@@ -181,13 +196,18 @@ PORT=8080 npm start
 ```
 
 ```text
+> hello-endpoint-tutorial@1.0.0 start
+> node src/server.js
+
 Listening on http://localhost:8080
 ```
 
+The same two-line npm banner as step 2, then the project's one line reporting the port it actually bound.
+
 `curl -i http://localhost:8080/hello` returns the same response as step 3. `src/server.js` reads
 `Number(process.env.PORT || DEFAULT_PORT)`, so an empty `PORT=` falls back to the default; to change the
-*default* itself, edit `DEFAULT_PORT` at the top of that file, the only place `3000` appears. `PORT` is
-not validated — a value that is not a number fails at startup with the runtime's own
+*default* itself, edit `DEFAULT_PORT` at the top of that file, the only place the default port is defined.
+`PORT` is not validated — a value that is not a number fails at startup with the runtime's own
 `ERR_SOCKET_BAD_PORT` — and a port that is already taken prints one line and exits non-zero:
 
 ```text
