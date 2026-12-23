@@ -19,6 +19,8 @@ function handleRequest(req, res) {
   // makes the query string ignored by construction.
   const [path] = req.url.split('?');
 
+  // The comparison is exact: '/hello' is matched case-sensitively and with no
+  // trailing slash, so '/', '/hello/' and '/Hello' all take the 404 branch.
   if (req.method === 'GET' && path === '/hello') {
     sendText(res, 200, GREETING);
   } else {
