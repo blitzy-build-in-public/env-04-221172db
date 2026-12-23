@@ -28,7 +28,12 @@ async function startServer(t) {
   return `http://127.0.0.1:${server.address().port}`;
 }
 
-test('GET /hello returns Hello world', async (t) => {
+// Both cases carry a per-test timeout: node:test applies none by default, so a
+// handler that accepts the connection and never ends its response would hold
+// the case open until the fetch client's own ~300 s headers timeout. Five
+// seconds is far longer than either case needs and still fails such a hang
+// promptly.
+test('GET /hello returns Hello world', { timeout: 5000 }, async (t) => {
   const baseUrl = await startServer(t);
 
   const response = await fetch(`${baseUrl}/hello`);
@@ -43,7 +48,7 @@ test('GET /hello returns Hello world', async (t) => {
   assert.equal(Buffer.byteLength(body), 11);
 });
 
-test('an unknown path returns 404 Not Found', async (t) => {
+test('an unknown path returns 404 Not Found', { timeout: 5000 }, async (t) => {
   const baseUrl = await startServer(t);
 
   // /missing rather than /goodbye: the README's exercise adds a GET /goodbye
@@ -52,5 +57,6 @@ test('an unknown path returns 404 Not Found', async (t) => {
   const response = await fetch(`${baseUrl}/missing`);
 
   assert.equal(response.status, 404);
+  assert.match(response.headers.get('content-type') ?? '', /^text\/plain/);
   assert.equal(await response.text(), 'Not Found');
 });
