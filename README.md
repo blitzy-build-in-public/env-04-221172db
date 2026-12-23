@@ -8,46 +8,65 @@ A Node.js service that listens on a port and answers HTTP requests. It exposes e
 `GET /hello`, returning the text `Hello world`; every other request gets a `404`. That single request
 is the whole product, so its contract is the whole specification:
 
-| Request | Status | `Content-Type` | `Content-Length` | Body |
-|---------|--------|----------------|------------------|------|
-| `GET /hello` | `200 OK` | `text/plain; charset=utf-8` | `11` | `Hello world` |
-| `GET /hello?anything` | `200 OK` | `text/plain; charset=utf-8` | `11` | `Hello world` |
-| any other path, or any method other than `GET` | `404 Not Found` | `text/plain; charset=utf-8` | `9` | `Not Found` |
+| Method | Path | Status | `Content-Type` | `Content-Length` | Body |
+|--------|------|--------|----------------|------------------|------|
+| `GET` | `/hello` | `200 OK` | `text/plain; charset=utf-8` | `11` | `Hello world` |
+| `GET` | `/hello?anything` | `200 OK` | `text/plain; charset=utf-8` | `11` | `Hello world` |
+| any other method | any other path | `404 Not Found` | `text/plain; charset=utf-8` | `9` | `Not Found` |
 
-The body is exactly 11 bytes — `H e l l o space w o r l d` — with no trailing newline and no quotes.
+The last row covers either condition on its own: a `GET` on any other path and any other method on any
+path both get that `404`. The body is exactly 11 bytes — `H e l l o space w o r l d` — with no trailing
+newline and no quotes.
 
 ## Before you start
 
 | You need | Why |
 |----------|-----|
-| Node.js 22.0.0 or newer | Runs the server and the tests. `node --version` prints what you have. |
+| Node.js 22.0.0 or newer | Runs the server and the tests. `node --version` prints what you have; any `v22.x` or later satisfies the floor, including the 24 and 26 lines. |
 | npm | Ships with Node.js and runs the two scripts below. `npm --version` prints it. |
 | An HTTP client | `curl` (standard on macOS and Linux, `curl.exe` on Windows 10+) or Node.js's `fetch`. |
 
-There is nothing to install: the project declares no dependencies, so `npm install` is not a step —
-run it from habit and it reports `up to date` without fetching anything, writing a `package-lock.json`
-that records the empty dependency set.
+There is nothing to install: the project declares no dependencies, so `npm install` is not a step. Run it
+from habit and it reports `up to date` in under a second without fetching anything, writing a
+`package-lock.json` that records the empty dependency set — and nothing in the project reads that file.
 
 ## Run it
 
-Step 1 — confirm the runtime. `node --version` prints `v22.0.0` or higher, for example `v22.24.0`;
-anything lower means install a current Node.js first.
+Step 1 — confirm the runtime:
 
-Step 2 — start the server, in your first terminal. It stays in the foreground until you stop it:
+```bash
+node --version
+```
 
-```console
-$ npm start
+```text
+v22.24.0
+```
 
+Any `v22.x` or later is correct, including the 24 and 26 lines; anything earlier means install a current
+Node.js before continuing.
+
+Step 2 — start the server, in your first terminal:
+
+```bash
+npm start
+```
+
+```text
 > hello-endpoint-tutorial@1.0.0 start
 > node src/server.js
 
 Listening on http://localhost:3000
 ```
 
+The process answers requests and stays in the foreground until you stop it.
+
 Step 3 — call the endpoint, in a second terminal:
 
-```console
-$ curl -i http://localhost:3000/hello
+```bash
+curl -i http://localhost:3000/hello
+```
+
+```text
 HTTP/1.1 200 OK
 Content-Type: text/plain; charset=utf-8
 Content-Length: 11
@@ -58,17 +77,37 @@ Keep-Alive: timeout=5
 Hello world
 ```
 
-The status line, the two project headers and the body are the contract. `Date`, `Connection` and
-`Keep-Alive` are Node.js defaults, and `Date` changes with every request. Without `curl`, run
-`node -e "fetch('http://localhost:3000/hello').then((r) => r.text()).then(console.log)"`.
+The status line, the two project headers, the blank line and the body are the contract. `Date` changes
+with every request, and `Date`, `Connection` and `Keep-Alive` are Node.js runtime defaults that may appear
+in a different order on another build. For a machine without `curl`, the same request from Node.js itself:
 
-Step 4 — prove the body is exactly 11 bytes. `curl -s http://localhost:3000/hello | wc -c` prints
-`11`; `12` would mean a trailing newline crept in, `13` would mean quotes around the greeting.
+```bash
+node -e "fetch('http://localhost:3000/hello').then((r) => r.text()).then(console.log)"
+```
+
+```text
+Hello world
+```
+
+Step 4 — prove the body is exactly 11 bytes:
+
+```bash
+curl -s http://localhost:3000/hello | wc -c
+```
+
+```text
+11
+```
+
+`12` would mean a trailing newline crept in, and `13` would mean quotes around the greeting.
 
 Step 5 — call a path that is not registered:
 
-```console
-$ curl -i http://localhost:3000/missing
+```bash
+curl -i http://localhost:3000/missing
+```
+
+```text
 HTTP/1.1 404 Not Found
 Content-Type: text/plain; charset=utf-8
 Content-Length: 9
@@ -79,31 +118,38 @@ Keep-Alive: timeout=5
 Not Found
 ```
 
-Step 6 — stop the server, in your first terminal, with `Ctrl+C`; the prompt returns and the port is
-free again.
+Step 6 — stop the server, in your first terminal, with `Ctrl+C`; the prompt returns and the port is free
+again.
 
 ## Test it
 
 Step 7 — run the tests:
 
-```console
-$ npm test
+```bash
+npm test
+```
 
+```text
 > hello-endpoint-tutorial@1.0.0 test
 > node --test
 
-✔ GET /hello returns Hello world (16.72874ms)
-✔ an unknown path returns 404 Not Found (4.8772ms)
+✔ GET /hello returns Hello world (31.902125ms)
+✔ an unknown path returns 404 Not Found (7.41225ms)
 ℹ tests 2
 ℹ suites 0
 ℹ pass 2
 ℹ fail 0
 ```
 
-Elapsed times vary, and a few more counters follow. Where standard output is not a terminal, the same
-run prints TAP, whose summary reads `# pass 2` and `# fail 0`. The suite binds port `0` rather than a
-fixed port because `0` asks the operating system for a free one, so the tests run beside the server
-you left running in step 2, or anything else on the machine, instead of failing on a taken port.
+Elapsed times vary, and a few more counters follow. Where standard output is not a terminal (a pipe or a
+CI log), the same run prints TAP, whose summary lines read `# pass 2` and `# fail 0`.
+
+The suite asserts what the contract above fixes: the status, a `Content-Type` starting with `text/plain`,
+the exact body and its byte length — and its unregistered path is `/missing`, a path this project never
+serves. It binds port `0` rather than a fixed port because `0` asks the operating system for a free one,
+so the tests run beside the server you left running in step 2, or anything else on the machine, instead
+of failing on a taken port; the port it got is read back from `server.address().port` once the server has
+reported `'listening'`.
 
 ## How it works
 
@@ -123,14 +169,30 @@ splitting the request target at `?` and makes one comparison — `req.method ===
 `Buffer.byteLength(body)`, the byte count rather than `body.length`, so the header always matches the
 bytes on the wire and a client stops at exactly 11.
 
+Nothing watches for edits: after you change a source file, stop the server with `Ctrl+C` and run
+`npm start` again.
+
 ## Change the port
 
-Step 8 — start it on a different port. `PORT=8080 npm start` prints
-`Listening on http://localhost:8080`, and `curl -i http://localhost:8080/hello` returns the same
-response as step 3. `src/server.js` reads `Number(process.env.PORT || DEFAULT_PORT)`, so an empty
-`PORT=` falls back to the default; to change the default itself, edit `DEFAULT_PORT` at the top of
-that file, the only place `3000` appears. A taken port prints one line and exits non-zero:
-`EADDRINUSE: port 3000 is already in use. Set PORT to a different port: PORT=8080 npm start.`
+Step 8 — start it on a different port:
+
+```bash
+PORT=8080 npm start
+```
+
+```text
+Listening on http://localhost:8080
+```
+
+`curl -i http://localhost:8080/hello` returns the same response as step 3. `src/server.js` reads
+`Number(process.env.PORT || DEFAULT_PORT)`, so an empty `PORT=` falls back to the default; to change the
+*default* itself, edit `DEFAULT_PORT` at the top of that file, the only place `3000` appears. `PORT` is
+not validated — a value that is not a number fails at startup with the runtime's own
+`ERR_SOCKET_BAD_PORT` — and a port that is already taken prints one line and exits non-zero:
+
+```text
+EADDRINUSE: port 3000 is already in use. Set PORT to a different port: PORT=8080 npm start.
+```
 
 ## Try it yourself: add an endpoint
 
@@ -150,9 +212,9 @@ if (req.method === 'GET' && path === '/goodbye') {
 }
 ```
 
-Restart with `Ctrl+C` and `npm start`, and `curl -i http://localhost:3000/goodbye` answers `200 OK`
-with `Content-Length: 13`. The suite still passes, because its unregistered path is `/missing`, not
-`/goodbye`: it asserts a path this exercise cannot create.
+Restart the server and `curl -i http://localhost:3000/goodbye` answers `200 OK` with
+`Content-Length: 13`. The suite still passes, because its unregistered path is `/missing`, not `/goodbye`:
+it asserts on a path this exercise cannot create.
 
 ## Project layout
 
